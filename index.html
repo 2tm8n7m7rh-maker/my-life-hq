@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#f7e8ef"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="default"><meta name="apple-mobile-web-app-title" content="My Life HQ">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-192.png">
+<title>My Life HQ</title>
+<style>
+:root{--pink:#f7e8ef;--deep:#87546d;--rose:#c77fa1;--pale:#fff8fb;--ink:#493541;--muted:#8d7883;--line:#ecd8e2}
+*{box-sizing:border-box}body{margin:0;background:#fffafd;color:var(--ink);font:16px -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;padding-bottom:calc(24px + env(safe-area-inset-bottom))}
+header{background:linear-gradient(135deg,#f8e7ef,#fdf4f8);padding:22px 18px 18px;border-bottom:1px solid var(--line);position:sticky;top:0;z-index:3}
+h1{margin:0;color:var(--deep);font-size:26px}header p{margin:5px 0 0;color:var(--muted);font-size:13px}
+main{max-width:760px;margin:auto;padding:16px}.nav{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin:8px 0 18px}
+.nav button,.action{border:1px solid var(--line);background:white;border-radius:14px;padding:13px;color:var(--deep);font-weight:650;text-align:left;font-size:14px}
+.nav button.active{background:var(--pink);border-color:#d7a8bd}.nav span{display:block;font-size:22px;margin-bottom:5px}
+.panel{background:white;border:1px solid var(--line);border-radius:18px;padding:16px;margin:12px 0;box-shadow:0 2px 10px #9d66800b}
+h2{font-size:20px;color:var(--deep);margin:0 0 12px}h3{font-size:16px;color:var(--deep);margin:16px 0 8px}
+p.sub{font-size:13px;color:var(--muted);margin:0 0 12px}
+input,textarea,select{font:inherit;border:1px solid var(--line);border-radius:11px;padding:11px;width:100%;background:#fff;min-width:0;color:var(--ink)}
+textarea{min-height:100px;resize:vertical}.row{display:flex;gap:8px;align-items:center}.row input{flex:1}
+button.primary{background:var(--rose);color:white;border:0;border-radius:11px;padding:11px 14px;font-weight:700}
+button.small{background:#fff5f9;border:1px solid var(--line);border-radius:9px;padding:7px 10px;color:var(--deep)}
+.item{display:flex;align-items:center;gap:9px;padding:9px 0;border-bottom:1px solid #f5eaf0}.item:last-child{border:0}.item input[type=checkbox]{width:20px;height:20px;accent-color:var(--rose);flex:none}.item label{flex:1}
+.day{padding:11px;background:#fff9fc;border:1px solid var(--line);border-radius:13px;margin:9px 0}.day strong{display:block;color:var(--deep);margin-bottom:6px}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.stat{background:#fff6fa;border-radius:12px;padding:12px}.stat b{font-size:22px;color:var(--deep);display:block}.stat small{color:var(--muted)}
+.progress{height:9px;background:#f2e2ea;border-radius:20px;overflow:hidden}.progress i{height:100%;display:block;background:var(--rose)}
+.hidden{display:none!important}.muted{color:var(--muted);font-size:12px}.delete{color:#a05c7b;border:0;background:none;padding:6px}.empty{color:var(--muted);font-size:14px;padding:8px 0}
+footer{text-align:center;color:var(--muted);font-size:11px;padding:20px}
+</style></head>
+<body>
+<header><h1>🌸 My Life HQ</h1><p>Your life, a little more organised.</p></header>
+<main>
+<section id="home">
+ <div class="panel"><h2>Welcome to your space 🩷</h2><p class="sub" id="today"></p>
+ <div class="stats"><div class="stat"><b id="taskCount">0</b><small>Tasks left</small></div><div class="stat"><b id="stepCount">0/7</b><small>10K days</small></div><div class="stat"><b id="eventCount">0</b><small>Plans saved</small></div></div></div>
+ <h2>Your sections</h2><div class="nav" id="nav"></div>
+ <div class="panel"><h2>Today's priorities</h2><div class="row"><input id="taskInput" placeholder="Add a task…"><button class="primary" onclick="addTask()">Add</button></div><div id="taskList"></div></div>
+ <div class="panel"><h2>💗 Daily check-in</h2><select id="mood" onchange="saveField('mood',this.value)"><option>Great</option><option selected>Good</option><option>Okay</option><option>Tired</option><option>Stressed</option><option>Need some me time</option></select></div>
+</section>
+<section id="content" class="hidden"></section>
+<footer>Your information is saved in this browser on this iPhone. Export a backup regularly, especially before clearing Safari website data.</footer>
+</main>
+<script>
+const sections=[["family","❤️","Family"],["school","📚","School & revision"],["health","🌿","Health & fitness"],["cleaning","🏡","Cleaning routine"],["money","💷","Money"],["calendar","📅","Calendar"],["shopping","🛒","Shopping"],["meals","🍓","Meal planner"],["holidays","✈️","Holidays"],["me","🩷","Me time"],["notes","📝","Notes & backup"]];
+const defaults={tasks:[],cleaning:{},steps:{},shopping:[],events:[],meals:{},goals:[],notes:"",budget:"",spent:"",mood:"Good",family:"",school:"",health:""};
+let data={...defaults};try{data={...defaults,...JSON.parse(localStorage.getItem("lifeHQ")||"{}")}}catch(e){}
+function save(){localStorage.setItem("lifeHQ",JSON.stringify(data));refreshHome()}
+function saveField(k,v){data[k]=v;save()}
+function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function nav(){document.getElementById("nav").innerHTML=sections.map(s=>`<button onclick="openSection('${s[0]}')"><span>${s[1]}</span>${s[2]}</button>`).join("")}
+function openSection(id){document.getElementById("home").classList.add("hidden");let c=document.getElementById("content");c.classList.remove("hidden");c.innerHTML=sectionHTML(id);window.scrollTo(0,0);}
+function back(){document.getElementById("content").classList.add("hidden");document.getElementById("home").classList.remove("hidden");refreshHome();window.scrollTo(0,0)}
+function sectionHTML(id){let title=sections.find(s=>s[0]===id)[2],head=`<button class="small" onclick="back()">← Home</button><div class="panel"><h2>${title}</h2>`;
+if(id==="cleaning"){let days=["Monday","Tuesday","Wednesday","Thursday","Friday","Saturday","Sunday"],jobs=["Bathroom","Shower room","Swept floors"];return head+`<p class="sub">Tick each job as you complete it each day.</p>`+days.map((d,i)=>`<div class="day"><strong>${d}</strong>${jobs.map((j,k)=>checkRow(j,!!(data.cleaning[i]||[])[k],`clean(${i},${k},this.checked)`)).join("")}</div>`).join("")+`</div>`}
+if(id==="health"){let days=["Monday","Tuesday","Wednesday","Thursday","Friday","Saturday","Sunday"];return head+`<p class="sub">Tick the day when you reach 10,000 steps or more.</p><div class="stats"><div class="stat"><b>${Object.values(data.steps).filter(Boolean).length}/7</b><small>Days achieved</small></div></div><div class="progress"><i style="width:${Object.values(data.steps).filter(Boolean).length/7*100}%"></i></div>`+days.map((d,i)=>checkRow(d,!!data.steps[i],`step(${i},this.checked)`)).join("")+`<p class="muted">10,000 is a goal, not a rule. Every bit of movement counts.</p></div>`}
+if(id==="shopping"){return head+`<div class="row"><input id="shopInput" placeholder="Add shopping item…"><button class="primary" onclick="addList('shopping','shopInput')">Add</button></div><div id="shoppingList">${listHTML("shopping")}</div></div>`}
+if(id==="calendar"){return head+`<input id="eventName" placeholder="Birthday, appointment or event"><p><input id="eventDate" type="date"></p><button class="primary" onclick="addEvent()">Save date</button><h3>Saved dates</h3><div id="events">${eventsHTML()}</div></div>`}
+if(id==="meals"){let days=["Monday","Tuesday","Wednesday","Thursday","Friday","Saturday","Sunday"];return head+days.map((d,i)=>`<div class="day"><strong>${d}</strong><input value="${esc(data.meals[i]||"")}" placeholder="Dinner plan…" onchange="data.meals[${i}]=this.value;save()"></div>`).join("")+`</div>`}
+if(id==="money"){return head+`<label>Monthly budget (£)</label><input type="number" value="${esc(data.budget)}" onchange="saveField('budget',this.value)"><p><label>Amount spent (£)</label><input type="number" value="${esc(data.spent)}" onchange="saveField('spent',this.value)"></p><div class="stat"><b>£${(Number(data.budget||0)-Number(data.spent||0)).toFixed(2)}</b><small>Remaining (based on your entries)</small></div><p class="muted">Not connected to your bank.</p></div>`}
+if(id==="notes"){return head+`<textarea id="notesInput" placeholder="Write down anything you want to remember…" oninput="data.notes=this.value;save()">${esc(data.notes)}</textarea><p><button class="small" onclick="exportData()">Download backup</button> <label class="small" style="display:inline-block">Restore backup<input type="file" accept="application/json" onchange="importData(event)" style="display:none"></label></p><p class="muted">Back up your data before changing phones or clearing Safari website data.</p></div>`}
+let key={family:"family",school:"school",holidays:"goals",me:"goals"}[id]||id;
+let prompts={family:"Family plans, birthdays, activities and reminders…",school:"Homework, revision topics, exam dates and school notes…",holidays:"Places to visit, bookings and holiday ideas…",me:"Personal goals, self-care and things to look forward to…"};
+return head+`<textarea placeholder="${prompts[id]||"Add your notes…"}" oninput="saveField('${key}',this.value)">${esc(data[key]||"")}</textarea><p class="muted">Your notes are saved automatically on this device.</p></div>`}
+function checkRow(label,checked,call){return `<div class="item"><input type="checkbox" ${checked?"checked":""} onchange="${call}"><label>${label}</label></div>`}
+function clean(i,k,v){data.cleaning[i]=data.cleaning[i]||[false,false,false];data.cleaning[i][k]=v;save()}
+function step(i,v){data.steps[i]=v;save();openSection("health")}
+function addTask(){let x=document.getElementById("taskInput").value.trim();if(x){data.tasks.push({text:x,done:false});document.getElementById("taskInput").value="";save();renderTasks()}}
+function renderTasks(){if(!document.getElementById("taskList"))return;document.getElementById("taskList").innerHTML=data.tasks.length?data.tasks.map((t,i)=>`<div class="item"><input type="checkbox" ${t.done?"checked":""} onchange="data.tasks[${i}].done=this.checked;save()"><label>${esc(t.text)}</label><button class="delete" onclick="data.tasks.splice(${i},1);save();renderTasks()">×</button></div>`).join(""):'<p class="empty">No tasks yet. Add one above.</p>'}
+function addList(k,id){let x=document.getElementById(id).value.trim();if(x){data[k].push({text:x,done:false});save();openSection("shopping")}}
+function listHTML(k){return data[k].length?data[k].map((t,i)=>`<div class="item"><input type="checkbox" ${t.done?"checked":""} onchange="data.${k}[${i}].done=this.checked;save()"><label>${esc(t.text)}</label><button class="delete" onclick="data.${k}.splice(${i},1);save();openSection('${k==="shopping"?"shopping":"shopping"}')">×</button></div>`).join(""):'<p class="empty">Nothing added yet.</p>'}
+function addEvent(){let n=document.getElementById("eventName").value.trim(),d=document.getElementById("eventDate").value;if(n&&d){data.events.push({name:n,date:d});save();openSection("calendar")}}
+function eventsHTML(){return data.events.slice().sort((a,b)=>a.date.localeCompare(b.date)).map((e,i)=>`<div class="item"><label><b>${esc(e.name)}</b><br><small>${e.date}</small></label><button class="delete" onclick="data.events.splice(${i},1);save();openSection('calendar')">×</button></div>`).join("")||'<p class="empty">No dates saved yet.</p>'}
+function refreshHome(){document.getElementById("taskCount").textContent=data.tasks.filter(t=>!t.done).length;document.getElementById("stepCount").textContent=Object.values(data.steps).filter(Boolean).length+"/7";document.getElementById("eventCount").textContent=data.events.length;document.getElementById("mood").value=data.mood;renderTasks()}
+function exportData(){let b=new Blob([JSON.stringify(data,null,2)],{type:"application/json"}),a=document.createElement("a");a.href=URL.createObjectURL(b);a.download="my-life-hq-backup.json";a.click();URL.revokeObjectURL(a.href)}
+function importData(e){let f=e.target.files[0];if(!f)return;let r=new FileReader();r.onload=()=>{try{data={...defaults,...JSON.parse(r.result)};save();openSection("notes");alert("Backup restored.")}catch(err){alert("That backup file could not be read.")}};r.readAsText(f)}
+document.getElementById("today").textContent=new Date().toLocaleDateString(undefined,{weekday:"long",day:"numeric",month:"long",year:"numeric"});
+nav();refreshHome();
+if("serviceWorker" in navigator && location.protocol.startsWith("http"))navigator.serviceWorker.register("./sw.js").catch(()=>{});
+</script></body></html>
